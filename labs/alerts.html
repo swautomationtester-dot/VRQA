@@ -197,8 +197,12 @@ document.addEventListener("DOMContentLoaded", () => {
   let modalMode = "alert";
 
   /* ================= NATIVE ================= */
+nativeAlert.onclick = () => {
+  alert("This is a native alert!");
 
-  nativeAlert.onclick = () => alert("This is a native alert!");
+  // This runs AFTER user clicks OK on the alert
+  showToast("⚠️ Native alert was shown", "info");
+};
 
   nativeConfirm.onclick = () => {
     const r = confirm("Do you confirm this action?");
@@ -282,3 +286,4 @@ document.addEventListener("DOMContentLoaded", () => {
 
 </body>
 </html>
+
