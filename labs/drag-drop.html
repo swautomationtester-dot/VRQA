@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VR QA Academy – Drag & Drop Lab</title>
+
+<link rel="icon" href="../images/Header Icon.png">
+<link rel="stylesheet" href="../styles/base.css">
+<link rel="stylesheet" href="../styles/layout.css">
+<link rel="stylesheet" href="../styles/components.css">
+
+<style>
+/* ================= WIDE LAYOUT ================= */
+.container .grid{
+  grid-template-columns: minmax(1000px, 1200px);
+  justify-content: center;
+}
+@media (min-width: 1400px){
+  .container .grid{
+    grid-template-columns: minmax(1200px, 1400px);
+  }
+}
+.drag-area{
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.drag-box{
+  width: 160px;
+  height: 120px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  cursor: grab;
+  background: linear-gradient(135deg, var(--primary), var(--primary-2));
+  color: #081225;
+  user-select: none;
+  box-shadow: var(--shadow-1);
+}
+
+.drag-box:active{
+  cursor: grabbing;
+}
+
+.drop-box{
+  width: 200px;
+  height: 140px;
+  border-radius: 16px;
+  border: 3px dashed var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--primary);
+  background: color-mix(in oklab, var(--surface) 30%, transparent);
+  transition: .2s;
+}
+
+.drop-box.over{
+  background: color-mix(in oklab, var(--primary) 20%, transparent);
+  transform: scale(1.03);
+}
+</style>
+</head>
+
+<body>
+
+<!-- ================= GLOBAL HEADER ================= -->
+<div id="headerContainer"></div>
+
+<!-- ================= CONTENT ================= -->
+<div class="container">
+  <div class="grid">
+
+    <!-- ================= DRAG DROP ================= -->
+    <section class="card" data-testid="card-drag-drop">
+      <div class="card-header">
+        <h2 class="card-title">Drag & Drop</h2>
+        <span class="kbd">HTML5 Native</span>
+      </div>
+
+      <div class="card-body">
+
+        <div class="drag-area">
+
+          <div id="src"
+               class="drag-box"
+               draggable="true"
+               data-testid="drag-source">
+            DRAG ME
+          </div>
+
+          <div id="tgt"
+               class="drop-box"
+               data-testid="drop-target">
+            DROP HERE
+          </div>
+
+        </div>
+
+        <div id="result" class="kbd" style="margin-top:16px">
+          ℹ️ Perform drag & drop
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ================= AUTOMATION NOTES ================= -->
+    <section class="card" data-testid="card-dragdrop-notes">
+      <div class="card-header">
+        <h2 class="card-title">Automation Notes</h2>
+        <span class="kbd">Important</span>
+      </div>
+
+      <div class="card-body">
+        <ul>
+          <li>✔ Uses native HTML5 DragEvent</li>
+          <li>✔ Selenium: <code>Actions.dragAndDrop()</code></li>
+          <li>✔ Playwright: <code>dragTo()</code> or <code>dispatchEvent()</code></li>
+          <li>✔ DataTransfer is used internally</li>
+        </ul>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<!-- ================= FOOTER NAV ================= -->
+<div class="lab-nav-footer">
+  <a class="btn btn-secondary" href="../index.html">⬅ Back to Dashboard</a>
+  <a class="btn btn-primary" href="uploads.html">Next ➡ File Upload</a>
+</div>
+
+<footer class="site-footer">© VR QA Academy</footer>
+
+<!-- ================= TOAST CONTAINER ================= -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ================= HEADER LOADER ================= -->
+<script>
+(function () {
+  const container = document.getElementById("headerContainer");
+  if (!container) return;
+
+  const path = window.location.pathname;
+  const inLabs = path.includes("/labs/");
+  const basePath = inLabs ? "../" : "";
+
+  fetch(basePath + "includes/header.html")
+    .then(r => {
+      if (!r.ok) throw new Error("Failed to load header");
+      return r.text();
+    })
+    .then(html => {
+      container.innerHTML = html;
+
+      const script = document.createElement("script");
+      script.src = basePath + "includes/header.js";
+      document.body.appendChild(script);
+    })
+    .catch(err => {
+      console.error("Header load failed:", err);
+      container.innerHTML = "<div style='padding:20px;color:red'>Header failed to load</div>";
+    });
+})();
+</script>
+
+<!-- ================= PAGE SCRIPT ================= -->
+<script>
+const src = document.getElementById("src");
+const tgt = document.getElementById("tgt");
+const result = document.getElementById("result");
+
+/* Toast */
+function showToast(msg, type="success", ms=2000){
+  const container = document.getElementById("toastContainer");
+
+  const toast = document.createElement("div");
+  toast.className = "toast " + type;
+  toast.textContent = msg;
+
+  container.appendChild(toast);
+  requestAnimationFrame(() => toast.classList.add("show"));
+
+  setTimeout(() => {
+    toast.classList.remove("show");
+    setTimeout(() => toast.remove(), 300);
+  }, ms);
+}
+
+/* Drag & Drop logic */
+src.ondragstart = e => {
+  e.dataTransfer.setData("text/plain", "drag");
+};
+
+tgt.ondragover = e => {
+  e.preventDefault();
+  tgt.classList.add("over");
+};
+
+tgt.ondragleave = () => {
+  tgt.classList.remove("over");
+};
+
+tgt.ondrop = e => {
+  e.preventDefault();
+  tgt.classList.remove("over");
+
+  result.textContent = "✅ Dropped Successfully!";
+  result.style.color = "var(--success)";
+  showToast("✅ Drag & Drop Successful", "success");
+};
+</script>
+
+</body>
+</html>

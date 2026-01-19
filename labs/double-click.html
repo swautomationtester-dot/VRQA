@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VR QA Academy – Double Click Lab</title>
+
+  <link rel="icon" href="../images/Header Icon.png">
+
+  <!-- Global Styles -->
+  <link rel="stylesheet" href="../styles/base.css">
+  <link rel="stylesheet" href="../styles/layout.css">
+  <link rel="stylesheet" href="../styles/components.css">
+<style>
+/* ================= WIDE LAYOUT ================= */
+.container .grid{
+  grid-template-columns: minmax(1000px, 1200px);
+  justify-content: center;
+}
+@media (min-width: 1400px){
+  .container .grid{
+    grid-template-columns: minmax(1200px, 1400px);
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- ================= GLOBAL HEADER ================= -->
+<div id="headerContainer"></div>
+
+<!-- ================= CONTENT ================= -->
+<div class="container">
+  <div class="grid">
+
+    <!-- ================= DOUBLE CLICK ================= -->
+    <section class="card" data-testid="card-double-click">
+      <div class="card-header">
+        <h2 class="card-title">Double Click Practice</h2>
+        <span class="kbd">Mouse Actions</span>
+      </div>
+
+      <div class="card-body">
+
+        <div class="field">
+          <div class="control" style="justify-content:center;">
+            <div id="box"
+                 data-testid="double-click-box"
+                 style="
+                   padding: 30px 40px;
+                   border-radius: 12px;
+                   background: linear-gradient(135deg, #60a5fa, #a78bfa);
+                   color: #081225;
+                   font-weight: 800;
+                   font-size: 18px;
+                   user-select: none;
+                   cursor: pointer;
+                   box-shadow: var(--shadow-1);
+                 ">
+              🖱️ Double Click Me
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div id="result" class="kbd">
+            ℹ️ Double click on the box above
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<!-- ================= FOOTER NAV ================= -->
+<div class="lab-nav-footer">
+  <a class="btn btn-secondary" href="../index.html">⬅ Back to Dashboard</a>
+  <a class="btn btn-primary" href="drag-drop.html">Next ➡ Drag & Drop</a>
+</div>
+
+<footer class="site-footer">© VR QA Academy</footer>
+
+<!-- ================= HEADER LOADER (SAME AS OTHER LABS) ================= -->
+<script>
+(function () {
+  const container = document.getElementById("headerContainer");
+  if (!container) return;
+
+  const path = window.location.pathname;
+  const inLabs = path.includes("/labs/");
+  const basePath = inLabs ? "../" : "";
+
+  fetch(basePath + "includes/header.html")
+    .then(r => {
+      if (!r.ok) throw new Error("Failed to load header");
+      return r.text();
+    })
+    .then(html => {
+      container.innerHTML = html;
+
+      const script = document.createElement("script");
+      script.src = basePath + "includes/header.js";
+      document.body.appendChild(script);
+    })
+    .catch(err => {
+      console.error("Header load failed:", err);
+      container.innerHTML = "<div style='padding:20px;color:red'>Header failed to load</div>";
+    });
+})();
+</script>
+
+<!-- ================= PAGE SCRIPT ================= -->
+<script>
+const box = document.getElementById("box");
+const result = document.getElementById("result");
+
+box.ondblclick = () => {
+  result.textContent = "✅ Double click success!";
+  result.style.color = "var(--success)";
+};
+</script>
+
+</body>
+</html>

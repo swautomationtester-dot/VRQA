@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VR QA Academy – Enterprise Upload Lab</title>
+
+<link rel="icon" href="../images/Header Icon.png">
+<link rel="stylesheet" href="../styles/base.css">
+<link rel="stylesheet" href="../styles/layout.css">
+<link rel="stylesheet" href="../styles/components.css">
+
+<style>
+/* ================= WIDE LAYOUT ================= */
+.container .grid{
+  grid-template-columns: minmax(1000px, 1200px);
+  justify-content: center;
+}
+@media (min-width: 1400px){
+  .container .grid{
+    grid-template-columns: minmax(1200px, 1400px);
+  }
+}
+/* ================= LOCAL ================= */
+
+.tabs{
+  display:flex;
+  gap:10px;
+}
+.tabs button{
+  padding:8px 14px;
+  border-radius:10px;
+  border:1px solid var(--border);
+  background: var(--card);
+  font-weight:600;
+  cursor:pointer;
+}
+.tabs button.active{
+  background: var(--primary);
+  color:#081225;
+}
+
+.panel{ display:none; }
+.panel.active{ display:block; }
+
+.drop-zone{
+  border:2px dashed var(--border);
+  border-radius: var(--r-lg);
+  padding:36px;
+  text-align:center;
+  cursor:pointer;
+}
+.drop-zone.dragover{
+  border-color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
+}
+
+.progress{
+  height:10px;
+  border-radius:999px;
+  background: color-mix(in oklab, var(--surface) 60%, transparent);
+  overflow:hidden;
+  margin-top:10px;
+}
+.progress > div{
+  height:100%;
+  width:0%;
+  background: linear-gradient(90deg, var(--primary), var(--primary-2));
+  transition: width .2s linear;
+}
+
+.file{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:10px 12px;
+  background: color-mix(in oklab, var(--surface) 40%, transparent);
+  border-radius:10px;
+  margin-bottom:8px;
+}
+
+.search{
+  width:100%;
+  padding:10px 12px;
+  border-radius:10px;
+  border:1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+}
+</style>
+</head>
+
+<body>
+
+<!-- ================= GLOBAL HEADER ================= -->
+<div id="headerContainer"></div>
+
+<!-- ================= CONTENT ================= -->
+<div class="container">
+<div class="grid">
+
+<!-- ================= TABS ================= -->
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">📁 Enterprise Upload System</h2>
+    <span class="kbd">Playwright / Selenium</span>
+  </div>
+  <div class="card-body">
+    <div class="tabs">
+      <button class="active" data-tab="upload">Upload</button>
+      <button data-tab="download">Download</button>
+      <button data-tab="history">History</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FILECHOOSER UPLOAD ================= -->
+<section class="card panel upload active">
+  <div class="card-header">
+    <h3 class="card-title">FileChooser Upload</h3>
+    <span class="kbd">Any file</span>
+  </div>
+  <div class="card-body">
+
+    <input type="file" id="fileChooserInput" class="hidden">
+
+    <div class="row-actions">
+      <button class="btn btn-primary" id="chooseBtn">📂 Choose File</button>
+      <button class="btn" id="uploadChooserBtn">⬆ Upload</button>
+    </div>
+
+    <div id="chooserInfo" class="kbd" style="margin-top:10px"></div>
+    <div class="progress"><div id="chooserProgress"></div></div>
+
+  </div>
+</section>
+
+<!-- ================= ADVANCED UPLOAD ================= -->
+<section class="card panel upload active">
+  <div class="card-header">
+    <h3 class="card-title">Advanced Upload (Any File)</h3>
+    <span class="kbd">No format restriction</span>
+  </div>
+  <div class="card-body">
+
+    <div id="advDropZone" class="drop-zone">
+      <h3>📦 Drop ANY files here</h3>
+      <p>or click to select</p>
+      <small class="kbd">(Any file type • Max 50MB each)</small>
+      <input type="file" id="advFileInput" multiple class="hidden">
+    </div>
+
+    <div id="advFileList" class="kbd" style="margin-top:10px"></div>
+    <div class="progress"><div id="advProgress"></div></div>
+
+    <div class="row-actions" style="margin-top:12px">
+      <button class="btn btn-primary" id="advUploadBtn">⬆ Upload Files</button>
+    </div>
+
+  </div>
+</section>
+
+<!-- ================= DRAG & DROP ================= -->
+<section class="card panel upload active">
+  <div class="card-header">
+    <h3 class="card-title">Drag & Drop Upload</h3>
+    <span class="kbd">Multiple files</span>
+  </div>
+  <div class="card-body">
+
+    <div id="dropZone" class="drop-zone">
+      <h3>📥 Drop files here</h3>
+      <p>or click to select</p>
+      <input type="file" id="dropInput" multiple class="hidden">
+    </div>
+
+    <div id="dropInfo" class="kbd" style="margin-top:10px"></div>
+    <div class="progress"><div id="dropProgress"></div></div>
+
+  </div>
+</section>
+
+<!-- ================= SETTINGS ================= -->
+<section class="card panel upload active">
+  <div class="card-header">
+    <h3 class="card-title">Upload Settings</h3>
+    <span class="kbd">Simulation</span>
+  </div>
+  <div class="card-body">
+
+    <label class="inline">
+      <input type="checkbox" id="simulateFailure">
+      <span>Simulate upload failure</span>
+    </label>
+
+    <p class="kbd">✔ Any file format allowed<br>✔ Max size: 50 MB per file</p>
+
+  </div>
+</section>
+
+<!-- ================= DOWNLOAD ================= -->
+<section class="card panel download">
+  <div class="card-header">
+    <h3 class="card-title">Download Files</h3>
+  </div>
+  <div class="card-body">
+    <input class="search" id="searchBox" placeholder="Search files...">
+    <div id="uploadedList" style="margin-top:10px"></div>
+  </div>
+</section>
+
+<!-- ================= HISTORY ================= -->
+<section class="card panel history">
+  <div class="card-header">
+    <h3 class="card-title">Upload History</h3>
+  </div>
+  <div class="card-body">
+    <pre id="historyList" style="font-size:13px"></pre>
+  </div>
+</section>
+
+</div>
+</div>
+
+<!-- ================= FOOTER ================= -->
+<div class="lab-nav-footer">
+  <a class="btn btn-secondary" href="../index.html">⬅ Back</a>
+  <a class="btn btn-primary" href="alerts.html">Next ➡ Alerts</a>
+</div>
+
+<footer class="site-footer">© VR QA Academy</footer>
+
+
+<!-- ================= TOAST CONTAINER ================= -->
+<div class="toast-top" id="toastTop"></div>
+
+<!-- ================= HEADER LOADER ================= -->
+<script>
+(function () {
+  const container = document.getElementById("headerContainer");
+  if (!container) return;
+
+  const path = window.location.pathname;
+  const inLabs = path.includes("/labs/");
+  const basePath = inLabs ? "../" : "";
+
+  fetch(basePath + "includes/header.html")
+    .then(r => {
+      if (!r.ok) throw new Error("Failed to load header");
+      return r.text();
+    })
+    .then(html => {
+      container.innerHTML = html;
+
+      const script = document.createElement("script");
+      script.src = basePath + "includes/header.js";
+      document.body.appendChild(script);
+    })
+    .catch(err => {
+      console.error("Header load failed:", err);
+      container.innerHTML = "<div style='padding:20px;color:red'>Header failed to load</div>";
+    });
+})();
+</script>
+
+
+<!-- ================= SCRIPT ================= -->
+<script>
+/* ================= CONFIG ================= */
+const MAX_SIZE = 50 * 1024 * 1024;
+let uploadedFiles = [];
+let history = [];
+
+/* ================= TOAST ================= */
+function toast(msg, type="info"){
+  const container = document.getElementById("toastTop");
+
+  const t = document.createElement("div");
+  t.className = "toast " + type;
+  t.textContent = msg;
+
+  container.appendChild(t);
+
+  requestAnimationFrame(() => t.classList.add("show"));
+
+  setTimeout(() => {
+    t.classList.remove("show");
+    setTimeout(() => t.remove(), 5000);
+  }, 5500);
+}
+
+function showToast(message, type = "info", ms = 5500) {
+  const container = document.getElementById("toastContainer");
+  const toast = document.createElement("div");
+  toast.className = "toast " + type;
+  toast.textContent = message;
+
+  container.appendChild(toast);
+  requestAnimationFrame(() => toast.classList.add("show"));
+
+  setTimeout(() => {
+    toast.classList.remove("show");
+    setTimeout(() => toast.remove(), 5000);
+  }, ms);
+}
+
+
+/* ================= TABS ================= */
+document.querySelectorAll(".tabs button").forEach(btn=>{
+  btn.onclick = ()=>{
+    document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+
+    const tab = btn.dataset.tab;
+
+    document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+    document.querySelectorAll(".panel."+tab).forEach(p=>p.classList.add("active"));
+  };
+});
+
+/* ================= VALIDATION ================= */
+function validateFiles(files){
+  for(const f of files){
+    if(f.size > MAX_SIZE){
+      toast("❌ File too large: " + f.name);
+      return false;
+    }
+  }
+  return true;
+}
+
+/* ================= FAKE UPLOAD ================= */
+function fakeUpload(progressEl, cb){
+  let p = 0;
+  progressEl.style.width = "0%";
+  const timer = setInterval(()=>{
+    p += 10;
+    progressEl.style.width = p + "%";
+    if(p >= 100){
+      clearInterval(timer);
+      cb();
+    }
+  }, 120);
+}
+
+/* ================= FILECHOOSER ================= */
+const chooserInput = document.getElementById("fileChooserInput");
+document.getElementById("chooseBtn").onclick = ()=> chooserInput.click();
+
+chooserInput.onchange = ()=>{
+  if(chooserInput.files.length){
+    document.getElementById("chooserInfo").textContent = "Selected: " + chooserInput.files[0].name;
+  }
+};
+
+document.getElementById("uploadChooserBtn").onclick = ()=>{
+  const files = chooserInput.files;
+  if(!files.length) return toast("Select file first");
+  if(!validateFiles(files)) return;
+
+  fakeUpload(document.getElementById("chooserProgress"), ()=>{
+    if(document.getElementById("simulateFailure").checked){
+      toast("❌ Upload failed (simulated)");
+      history.push({action:"UPLOAD_FAIL", time:new Date()});
+    }else{
+      const f = files[0];
+      const reader = new FileReader();
+      reader.onload = ()=>{
+        uploadedFiles.push({name:f.name, type:f.type, content:reader.result});
+        history.push({action:"UPLOAD", file:f.name, time:new Date()});
+      };
+      reader.readAsArrayBuffer(f);
+      toast("✅ Upload success");
+    }
+  });
+};
+
+/* ================= ADVANCED UPLOAD ================= */
+const advDropZone = document.getElementById("advDropZone");
+const advInput = document.getElementById("advFileInput");
+const advList = document.getElementById("advFileList");
+const advProgress = document.getElementById("advProgress");
+let advFiles = [];
+
+advDropZone.onclick = ()=> advInput.click();
+advDropZone.ondragover = e => { e.preventDefault(); advDropZone.classList.add("dragover"); };
+advDropZone.ondragleave = ()=> advDropZone.classList.remove("dragover");
+advDropZone.ondrop = e => {
+  e.preventDefault(); advDropZone.classList.remove("dragover");
+  handleAdvFiles(e.dataTransfer.files);
+};
+advInput.onchange = ()=> handleAdvFiles(advInput.files);
+
+function handleAdvFiles(files){
+  advFiles = [];
+  for(const f of files){
+    if(f.size > MAX_SIZE){ toast("❌ File too large: "+f.name); return; }
+    advFiles.push(f);
+  }
+  advList.innerHTML = advFiles.map(f=>`📄 ${f.name}`).join("<br>");
+  toast("📦 Selected " + advFiles.length + " files");
+}
+
+document.getElementById("advUploadBtn").onclick = ()=>{
+  if(!advFiles.length) return toast("Select files first");
+
+  fakeUpload(advProgress, ()=>{
+    if(document.getElementById("simulateFailure").checked){
+      toast("❌ Advanced upload failed");
+    } else {
+      advFiles.forEach(f=>{
+        const r = new FileReader();
+        r.onload = ()=>{
+          uploadedFiles.push({name:f.name, type:f.type, content:r.result});
+          history.push({action:"ADV_UPLOAD", file:f.name, time:new Date()});
+        };
+        r.readAsArrayBuffer(f);
+      });
+      toast("✅ Advanced upload success");
+    }
+  });
+};
+
+/* ================= DRAG DROP ================= */
+const dropZone = document.getElementById("dropZone");
+const dropInput = document.getElementById("dropInput");
+const dropInfo = document.getElementById("dropInfo");
+const dropProgress = document.getElementById("dropProgress");
+
+dropZone.onclick = ()=> dropInput.click();
+dropZone.ondragover = e => { e.preventDefault(); dropZone.classList.add("dragover"); };
+dropZone.ondragleave = ()=> dropZone.classList.remove("dragover");
+dropZone.ondrop = e => {
+  e.preventDefault(); dropZone.classList.remove("dragover");
+  handleDropFiles(e.dataTransfer.files);
+};
+dropInput.onchange = ()=> handleDropFiles(dropInput.files);
+
+function handleDropFiles(files){
+  if(!validateFiles(files)) return;
+
+  dropInfo.innerHTML = Array.from(files).map(f=>"📄 "+f.name).join("<br>");
+
+  fakeUpload(dropProgress, ()=>{
+    if(document.getElementById("simulateFailure").checked){
+      toast("❌ Upload failed");
+    } else {
+      Array.from(files).forEach(f=>{
+        const r = new FileReader();
+        r.onload = ()=>{
+          uploadedFiles.push({name:f.name, type:f.type, content:r.result});
+          history.push({action:"UPLOAD", file:f.name, time:new Date()});
+        };
+        r.readAsArrayBuffer(f);
+      });
+      toast("✅ Drag & Drop upload success");
+    }
+  });
+}
+
+/* ================= DOWNLOAD ================= */
+function renderUploaded(){
+  const q = document.getElementById("searchBox").value.toLowerCase();
+  const list = document.getElementById("uploadedList");
+  list.innerHTML = "";
+  uploadedFiles.filter(f=>f.name.toLowerCase().includes(q)).forEach((f,i)=>{
+    list.innerHTML += `
+      <div class="file">
+        <span>${f.name}</span>
+        <span>
+          <button class="btn" onclick="downloadFile(${i})">⬇</button>
+          <button class="btn" onclick="removeFile(${i})">🗑</button>
+        </span>
+      </div>`;
+  });
+}
+document.getElementById("searchBox").oninput = renderUploaded;
+
+function downloadFile(i){
+  const f = uploadedFiles[i];
+  const blob = new Blob([f.content], {type:f.type});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = f.name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function removeFile(i){
+  history.push({action:"DELETE", file: uploadedFiles[i].name, time:new Date()});
+  uploadedFiles.splice(i,1);
+  renderUploaded();
+}
+
+/* ================= HISTORY ================= */
+function renderHistory(){
+  document.getElementById("historyList").textContent = JSON.stringify(history, null, 2);
+}
+
+/* Hook tab switches */
+document.querySelector('[data-tab="download"]').addEventListener("click", renderUploaded);
+document.querySelector('[data-tab="history"]').addEventListener("click", renderHistory);
+</script>
+
+</body>
+</html>

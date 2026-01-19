@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VR QA Academy – Shadow DOM</title>
+
+<link rel="icon" href="../images/Header Icon.png">
+<link rel="stylesheet" href="../styles/base.css">
+<link rel="stylesheet" href="../styles/layout.css">
+<link rel="stylesheet" href="../styles/components.css">
+
+<style>
+/* ================= LOCAL ================= */
+/* ================= WIDE LAYOUT ================= */
+.container .grid{
+  grid-template-columns: minmax(1000px, 1200px);
+  justify-content: center;
+}
+@media (min-width: 1400px){
+  .container .grid{
+    grid-template-columns: minmax(1200px, 1400px);
+  }
+}
+.shadow-card{
+  display:flex;
+  gap:12px;
+  align-items:center;
+  padding:18px;
+  border-radius:14px;
+  border:1px solid var(--border);
+  background: color-mix(in oklab, var(--surface) 40%, transparent);
+}
+
+.shadow-card input{
+  flex:1;
+  padding:12px 14px;
+  border-radius:10px;
+  border:1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+}
+
+.shadow-card button{
+  padding:12px 16px;
+  border-radius:10px;
+  border:1px solid var(--border);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--primary) 45%, transparent),
+    color-mix(in oklab, var(--primary) 25%, transparent)
+  );
+  font-weight:700;
+  cursor:pointer;
+}
+
+.result-box{
+  margin-top:14px;
+  padding:12px 14px;
+  border-radius:12px;
+  border:1px solid var(--border);
+  background: var(--card);
+}
+</style>
+</head>
+
+<body>
+
+<!-- ================= GLOBAL HEADER ================= -->
+<div id="headerContainer"></div>
+
+<!-- ================= CONTENT ================= -->
+<div class="container">
+<div class="grid">
+
+<!-- ================= BASIC SHADOW ================= -->
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">🧩 Shadow DOM – Basic Component</h2>
+    <span class="kbd">open shadowRoot</span>
+  </div>
+
+  <div class="card-body" style="max-width:900px">
+
+    <shadow-login></shadow-login>
+
+    <div id="basicResult" class="result-box">
+      Enter username and click Login
+    </div>
+
+    <div class="kbd" style="margin-top:12px">
+      💡 Automation task: Locate input inside shadowRoot and click Login
+    </div>
+
+  </div>
+</section>
+
+<!-- ================= NESTED SHADOW ================= -->
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">🧩 Shadow DOM – Nested</h2>
+    <span class="kbd">shadow inside shadow</span>
+  </div>
+
+  <div class="card-body" style="max-width:900px">
+
+    <shadow-parent></shadow-parent>
+
+    <div id="nestedResult" class="result-box">
+      Enter value and click button
+    </div>
+
+    <div class="kbd" style="margin-top:12px">
+      💡 Automation task: Pierce multiple shadow roots
+    </div>
+
+  </div>
+</section>
+
+<!-- ================= SHADOW + IFRAME ================= -->
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">🧩 Shadow DOM + iFrame</h2>
+    <span class="kbd">frameLocator()</span>
+  </div>
+
+  <div class="card-body" style="max-width:1000px">
+
+    <iframe
+      id="shadowIframe"
+      data-testid="shadow-iframe"
+      style="width:100%; min-height:240px; border-radius:12px; border:1px solid var(--border); background: var(--card)">
+    </iframe>
+
+    <div id="iframeResult" class="result-box">
+      Waiting for iframe action...
+    </div>
+
+    <div class="kbd" style="margin-top:12px">
+      💡 Automation task: Switch to iframe → pierce shadow root → interact
+    </div>
+
+  </div>
+</section>
+
+</div>
+</div>
+
+<!-- ================= FOOTER ================= -->
+<div class="lab-nav-footer">
+  <a class="btn btn-secondary" href="../index.html">⬅ Back</a>
+  <a class="btn btn-primary" href="iframe.html">Next ➡ iFrame</a>
+</div>
+
+<footer class="site-footer">© VR QA Academy</footer>
+
+<!-- ================= TOAST ================= -->
+<div class="toast-top" id="toastTop"></div>
+
+<!-- ================= HEADER LOADER ================= -->
+<script>
+(function () {
+  const container = document.getElementById("headerContainer");
+  if (!container) return;
+
+  const path = window.location.pathname;
+  const inLabs = path.includes("/labs/");
+  const basePath = inLabs ? "../" : "";
+
+  fetch(basePath + "includes/header.html")
+    .then(r => {
+      if (!r.ok) throw new Error("Failed to load header");
+      return r.text();
+    })
+    .then(html => {
+      container.innerHTML = html;
+      const script = document.createElement("script");
+      script.src = basePath + "includes/header.js";
+      document.body.appendChild(script);
+    })
+    .catch(err => {
+      console.error("Header load failed:", err);
+      container.innerHTML = "<div style='padding:20px;color:red'>Header failed to load</div>";
+    });
+})();
+</script>
+
+<!-- ================= SCRIPT ================= -->
+<script>
+/* ================= TOAST ================= */
+function toast(msg, type="info", ms=2500){
+  const container = document.getElementById("toastTop");
+  const t = document.createElement("div");
+  t.className = "toast " + type;
+  t.textContent = msg;
+  container.appendChild(t);
+  requestAnimationFrame(()=> t.classList.add("show"));
+  setTimeout(()=>{
+    t.classList.remove("show");
+    setTimeout(()=> t.remove(), 300);
+  }, ms);
+}
+
+/* ================= BASIC SHADOW ================= */
+class ShadowLogin extends HTMLElement {
+  constructor(){
+    super();
+    const s = this.attachShadow({mode:'open'});
+    s.innerHTML = `
+      <div class="shadow-card">
+        <input id="user" placeholder="username"/>
+        <button id="btn">Login</button>
+      </div>
+    `;
+    s.getElementById("btn").onclick = () => {
+      const val = s.getElementById("user").value;
+      document.getElementById("basicResult").textContent = "✅ Shadow Login: " + val;
+      toast("Shadow Login clicked", "success");
+    };
+  }
+}
+customElements.define("shadow-login", ShadowLogin);
+
+/* ================= NESTED ================= */
+class ShadowChild extends HTMLElement {
+  constructor(){
+    super();
+    const s = this.attachShadow({mode:"open"});
+    s.innerHTML = `
+      <div class="shadow-card">
+        <input id="childInput" placeholder="nested input"/>
+        <button id="childBtn">Click</button>
+      </div>
+    `;
+    s.getElementById("childBtn").onclick = () => {
+      const val = s.getElementById("childInput").value;
+      document.getElementById("nestedResult").textContent = "✅ Nested Shadow: " + val;
+      toast("Nested shadow clicked", "success");
+    };
+  }
+}
+customElements.define("shadow-child", ShadowChild);
+
+class ShadowParent extends HTMLElement {
+  constructor(){
+    super();
+    const s = this.attachShadow({mode:"open"});
+    s.innerHTML = `<shadow-child></shadow-child>`;
+  }
+}
+customElements.define("shadow-parent", ShadowParent);
+
+/* ================= IFRAME SHADOW ================= */
+const iframe = document.getElementById("shadowIframe");
+
+const iframeHTML = `
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"></head>
+<body style="font-family:system-ui;padding:20px;background:#f5f7fb">
+
+  <shadow-login></shadow-login>
+
+  <script>
+    class ShadowLogin extends HTMLElement {
+      constructor(){
+        super();
+        const s = this.attachShadow({mode:"open"});
+        s.innerHTML = \`
+          <div style="display:flex;gap:12px;padding:14px;border-radius:12px;border:1px solid #ccc;background:#fff">
+            <input id="user" placeholder="iframe user" style="flex:1;padding:10px;border-radius:8px;border:1px solid #ccc"/>
+            <button id="btn" style="padding:10px 14px;border-radius:8px;border:1px solid #888;cursor:pointer">Login</button>
+          </div>
+        \`;
+
+        s.getElementById("btn").onclick = () => {
+          parent.postMessage(
+            { type: "iframe-shadow-login", value: s.getElementById("user").value },
+            "*"
+          );
+        };
+      }
+    }
+    customElements.define("shadow-login", ShadowLogin);
+  <\/script>
+
+</body>
+</html>
+`;
+
+iframe.srcdoc = iframeHTML;
+
+/* ================= IFRAME MESSAGE ================= */
+window.addEventListener("message", e => {
+  if(e.data && e.data.type === "iframe-shadow-login"){
+    document.getElementById("iframeResult").textContent =
+      "✅ Iframe Shadow Login: " + e.data.value;
+    toast("Iframe shadow action received", "success");
+  }
+});
+</script>
+
+</body>
+</html>

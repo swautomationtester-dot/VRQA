@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Isha Automation Practice – Language Switcher</title>
+
+<link rel="icon" href="../images/isha-logo.jpeg">
+<link rel="stylesheet" href="../styles/base.css">
+<link rel="stylesheet" href="../styles/layout.css">
+<link rel="stylesheet" href="../styles/components.css">
+
+<style>
+/* ================= WIDE LAYOUT OVERRIDE ================= */
+.container .grid{
+  grid-template-columns: minmax(900px, 1100px);
+  justify-content: center;
+}
+@media (min-width: 1400px){
+  .container .grid{
+    grid-template-columns: minmax(1100px, 1250px);
+  }
+}
+
+/* ================= LANGUAGE DROPDOWN ================= */
+.lang-select{
+  position: relative;
+  display:inline-block;
+}
+
+.lang-btn{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:10px 14px;
+  border-radius:10px;
+  border:1px solid var(--border);
+  background:var(--card);
+  cursor:pointer;
+  font-weight:600;
+}
+
+.lang-menu{
+  position:absolute;
+  left:0;
+  top:100%;
+  margin-top:6px;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:12px;
+  box-shadow:0 18px 40px rgba(0,0,0,.25);
+  min-width:200px;
+  display:none;
+  z-index:2000;
+}
+
+.lang-menu.show{ display:block; }
+
+.lang-item{
+  padding:10px 12px;
+  cursor:pointer;
+  display:flex;
+  gap:10px;
+  align-items:center;
+}
+
+.lang-item:hover{
+  background: color-mix(in oklab, var(--primary) 10%, transparent);
+}
+</style>
+</head>
+
+<body>
+
+<!-- ================= GLOBAL HEADER ================= -->
+<div id="headerContainer"></div>
+
+<!-- ================= CONTENT ================= -->
+<div class="container">
+<div class="grid">
+
+<!-- ================= LANGUAGE SWITCHER CARD ================= -->
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">🌍 Language Switcher (i18n)</h2>
+    <span class="kbd">Dropdown Selector</span>
+  </div>
+
+  <div class="card-body" style="max-width:600px">
+
+    <!-- Language Dropdown -->
+    <div class="field">
+      <div class="lang-select" id="langSelect">
+        <button class="lang-btn" id="langBtn" type="button">
+          <span class="flag">🇬🇧</span>
+          <span id="langBtnText">English</span>
+          <span class="caret">▾</span>
+        </button>
+
+        <div class="lang-menu" id="langMenu">
+          <div class="lang-item" data-lang="en"><span>🇬🇧</span> English</div>
+          <div class="lang-item" data-lang="ta"><span>🇮🇳</span> Tamil</div>
+          <div class="lang-item" data-lang="hi"><span>🇮🇳</span> Hindi</div>
+          <div class="lang-item" data-lang="es"><span>🇪🇸</span> Spanish</div>
+        </div>
+      </div>
+    </div>
+
+    <hr style="border:0;border-top:1px dashed var(--border);margin:16px 0">
+
+    <!-- Demo Text -->
+    <div class="field">
+      <p data-i18n="title" style="font-size:1.1rem;font-weight:700">
+        Automation Practice Site
+      </p>
+    </div>
+
+    <div class="field">
+      <p data-i18n="desc">
+        Welcome to the testing playground.
+      </p>
+    </div>
+
+    <div class="row-actions">
+      <button class="btn btn-primary" data-i18n="submit">Submit</button>
+    </div>
+
+    <p class="kbd" style="margin-top:12px">
+      Current language:
+      <span id="currentLangLabel">English</span>
+    </p>
+
+  </div>
+</section>
+
+</div>
+</div>
+
+<!-- ================= FOOTER ================= -->
+<div class="lab-nav-footer">
+  <a class="btn btn-secondary" href="../index.html">⬅ Back to Home</a>
+  <a class="btn btn-primary" href="alerts.html">Next ➡ Alerts</a>
+</div>
+
+<footer class="site-footer">© Isha Automation</footer>
+
+<!-- ================= HEADER LOADER ================= -->
+<script>
+(function () {
+  const container = document.getElementById("headerContainer");
+  if (!container) return;
+
+  const path = window.location.pathname;
+  const inLabs = path.includes("/labs/");
+  const basePath = inLabs ? "../" : "";
+
+  fetch(basePath + "includes/header.html")
+    .then(r => r.text())
+    .then(html => {
+      container.innerHTML = html;
+      const script = document.createElement("script");
+      script.src = basePath + "includes/header.js";
+      document.body.appendChild(script);
+    });
+})();
+</script>
+
+<!-- ================= SCRIPT ================= -->
+<script>
+const translations = {
+  en:{ name:"English", flag:"🇬🇧", title:"Automation Practice Site", desc:"Welcome to the testing playground.", submit:"Submit" },
+  ta:{ name:"Tamil", flag:"🇮🇳", title:"ஆட்டோமேஷன் பயிற்சி தளம்", desc:"சோதனை பயிற்சி தளத்திற்கு வரவேற்கிறோம்.", submit:"சமர்ப்பிக்கவும்" },
+  hi:{ name:"Hindi", flag:"🇮🇳", title:"ऑटोमेशन अभ्यास साइट", desc:"परीक्षण अभ्यास स्थल में आपका स्वागत है।", submit:"जमा करें" },
+  es:{ name:"Spanish", flag:"🇪🇸", title:"Sitio de Práctica de Automatización", desc:"Bienvenido al área de pruebas.", submit:"Enviar" }
+};
+
+function applyLanguage(lang){
+  document.documentElement.lang = lang;
+
+  document.querySelectorAll("[data-i18n]").forEach(el=>{
+    const key = el.dataset.i18n;
+    el.textContent = translations[lang][key];
+  });
+
+  document.querySelector("#langBtn .flag").textContent = translations[lang].flag;
+  document.getElementById("langBtnText").textContent = translations[lang].name;
+  document.getElementById("currentLangLabel").textContent = translations[lang].name;
+
+  localStorage.setItem("isha_lang", lang);
+}
+
+function bindLanguageUI(){
+  const btn = document.getElementById("langBtn");
+  const menu = document.getElementById("langMenu");
+  const wrapper = document.getElementById("langSelect");
+
+  btn.onclick = e => {
+    e.stopPropagation();
+    menu.classList.toggle("show");
+  };
+
+  menu.querySelectorAll(".lang-item").forEach(item=>{
+    item.onclick = ()=>{
+      applyLanguage(item.dataset.lang);
+      menu.classList.remove("show");
+    };
+  });
+
+  document.addEventListener("click", e=>{
+    if(!wrapper.contains(e.target)) menu.classList.remove("show");
+  });
+}
+
+window.addEventListener("load", ()=>{
+  const lang = localStorage.getItem("isha_lang") || "en";
+  applyLanguage(lang);
+  bindLanguageUI();
+});
+</script>
+
+</body>
+</html>

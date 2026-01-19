@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VR QA Academy – Checkbox & Radio Lab</title>
+
+  <link rel="icon" href="../images/Header Icon.png">
+
+  <!-- Global Styles -->
+  <link rel="stylesheet" href="../styles/base.css">
+  <link rel="stylesheet" href="../styles/layout.css">
+  <link rel="stylesheet" href="../styles/components.css">
+<style>
+/* ================= WIDE LAYOUT ================= */
+.container .grid{
+  grid-template-columns: minmax(1000px, 1200px);
+  justify-content: center;
+}
+@media (min-width: 1400px){
+  .container .grid{
+    grid-template-columns: minmax(1200px, 1400px);
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- ================= GLOBAL HEADER ================= -->
+<div id="headerContainer"></div>
+
+<!-- ================= CONTENT ================= -->
+<div class="container">
+  <div class="grid">
+
+    <!-- ================= RADIO BUTTONS ================= -->
+    <section class="card" data-testid="card-radio">
+      <div class="card-header">
+        <h2 class="card-title">Radio Buttons</h2>
+        <span class="kbd">Single Select</span>
+      </div>
+
+      <div class="card-body">
+
+        <div class="field">
+          <label class="inline">
+            <input type="radio" name="example-radio" value="one" data-testid="radio-one">
+            <span>One</span>
+          </label>
+        </div>
+
+        <div class="field">
+          <label class="inline">
+            <input type="radio" name="example-radio" value="two" data-testid="radio-two">
+            <span>Two</span>
+          </label>
+        </div>
+
+        <div class="field">
+          <label class="inline">
+            <input type="radio" name="example-radio" value="three" data-testid="radio-three">
+            <span>Three</span>
+          </label>
+        </div>
+
+        <div class="field">
+          <label class="inline">
+            <input type="radio" name="example-radio" disabled value="four" data-testid="radio-four">
+            <span>Four (Disabled)</span>
+          </label>
+        </div>
+
+        <div id="radioResult" class="kbd" style="margin-top:10px"></div>
+
+      </div>
+    </section>
+
+    <!-- ================= CHECKBOXES ================= -->
+    <section class="card" data-testid="card-checkbox">
+      <div class="card-header">
+        <h2 class="card-title">Checkboxes – Fruits</h2>
+        <span class="kbd">Multi Select</span>
+      </div>
+
+      <div class="card-body">
+
+        <div class="field">
+          <label class="inline">
+            <input type="checkbox" id="chk-Apple" data-testid="chk-Apple">
+            <span>Apple</span>
+          </label>
+        </div>
+
+        <div class="field">
+          <label class="inline">
+            <input type="checkbox" id="chk-Mango" data-testid="chk-Mango">
+            <span>Mango</span>
+          </label>
+        </div>
+
+        <div class="field">
+          <label class="inline">
+            <input type="checkbox" id="chk-Orange" disabled data-testid="chk-Orange">
+            <span>Orange (Disabled)</span>
+          </label>
+        </div>
+
+        <div id="checkboxResult" class="kbd" style="margin-top:10px"></div>
+
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<!-- ================= FOOTER NAV ================= -->
+<div class="lab-nav-footer">
+  <a class="btn btn-secondary" href="../index.html">⬅ Back to Dashboard</a>
+  <a class="btn btn-primary" href="dropdowns.html">Next ➡ Dropdowns</a>
+</div>
+
+<footer class="site-footer">© VR QA Academy</footer>
+
+<!-- ================= HEADER LOADER (SAME AS OTHER LABS) ================= -->
+<script>
+(function () {
+  const container = document.getElementById("headerContainer");
+  if (!container) return;
+
+  const path = window.location.pathname;
+  const inLabs = path.includes("/labs/");
+  const basePath = inLabs ? "../" : "";
+
+  fetch(basePath + "includes/header.html")
+    .then(r => {
+      if (!r.ok) throw new Error("Failed to load header");
+      return r.text();
+    })
+    .then(html => {
+      container.innerHTML = html;
+
+      const script = document.createElement("script");
+      script.src = basePath + "includes/header.js";
+      document.body.appendChild(script);
+    })
+    .catch(err => {
+      console.error("Header load failed:", err);
+      container.innerHTML = "<div style='padding:20px;color:red'>Header failed to load</div>";
+    });
+})();
+</script>
+
+<!-- ================= PAGE LOGIC ================= -->
+<script>
+/* ================= RADIO RESULT ================= */
+const radios = document.querySelectorAll("input[name='example-radio']");
+const radioResult = document.getElementById("radioResult");
+
+radios.forEach(r => {
+  r.addEventListener("change", () => {
+    radioResult.textContent = "✅ Selected Radio: " + r.value;
+  });
+});
+
+/* ================= CHECKBOX RESULT ================= */
+const checkboxes = [
+  document.getElementById("chk-Apple"),
+  document.getElementById("chk-Mango"),
+  document.getElementById("chk-Orange")
+];
+
+const checkboxResult = document.getElementById("checkboxResult");
+
+checkboxes.forEach(cb => {
+  if (!cb) return;
+  cb.addEventListener("change", updateCheckboxResult);
+});
+
+function updateCheckboxResult() {
+  const selected = [];
+
+  if (chkAppleChecked()) selected.push("Apple");
+  if (chkMangoChecked()) selected.push("Mango");
+  if (chkOrangeChecked()) selected.push("Orange");
+
+  if (selected.length === 0) {
+    checkboxResult.textContent = "ℹ️ No fruits selected";
+  } else {
+    checkboxResult.textContent = "✅ Selected: " + selected.join(", ");
+  }
+}
+
+function chkAppleChecked() {
+  const el = document.getElementById("chk-Apple");
+  return el && el.checked;
+}
+
+function chkMangoChecked() {
+  const el = document.getElementById("chk-Mango");
+  return el && el.checked;
+}
+
+function chkOrangeChecked() {
+  const el = document.getElementById("chk-Orange");
+  return el && el.checked;
+}
+</script>
+
+</body>
+</html>

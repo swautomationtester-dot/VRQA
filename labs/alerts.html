@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VR QA Academy – Alerts Lab</title>
+
+  <link rel="icon" href="../images/Header Icon.png">
+
+  <!-- Global Styles -->
+  <link rel="stylesheet" href="../styles/base.css">
+  <link rel="stylesheet" href="../styles/layout.css">
+  <link rel="stylesheet" href="../styles/components.css">
+
+  <style>
+    .modal-text { margin-bottom: 10px; }
+    .modal-label { display:block; margin-bottom:6px; font-weight:600; }
+    .modal-input {
+      width:100%;
+      padding:10px 12px;
+      border-radius:8px;
+      border:1px solid #cbd5e1;
+      font-size:15px;
+      box-sizing:border-box;
+    }
+    .modal-input:focus {
+      border-color:#f97316;
+      box-shadow:0 0 0 2px rgba(249,115,22,.25);
+      outline:none;
+    }
+/* ================= LAYOUT OVERRIDE ================= */
+
+/* Make main lab card wider */
+.container .grid {
+  grid-template-columns: minmax(900px, 1100px);
+  justify-content: center;
+}
+
+/* On large screens make it even wider */
+@media (min-width: 1400px) {
+  .container .grid {
+    grid-template-columns: minmax(1100px, 1250px);
+  }
+}
+
+  </style>
+</head>
+
+<body>
+
+<!-- ================= GLOBAL HEADER ================= -->
+<div id="headerContainer"></div>
+
+<!-- ================= CONTENT ================= -->
+<div class="container">
+  <div class="grid">
+
+    <!-- ================= ALERTS ================= -->
+    <section class="card" data-testid="card-alerts">
+      <div class="card-header">
+        <h2 class="card-title">Alerts & Modals</h2>
+        <span class="kbd">Native • Modern</span>
+      </div>
+
+      <div class="card-body">
+
+        <h3 class="kbd">Native Browser Alerts</h3>
+        <div class="row-actions">
+          <button id="nativeAlert" class="btn">Native Alert</button>
+          <button id="nativeConfirm" class="btn">Native Confirm</button>
+          <button id="nativePrompt" class="btn">Native Prompt</button>
+        </div>
+
+        <hr style="border:none; border-top:1px dashed var(--border); margin: 16px 0">
+
+        <h3 class="kbd">Modern Application Modals</h3>
+        <div class="row-actions">
+          <button id="modernAlert" class="btn btn-primary">Modern Alert</button>
+          <button id="modernConfirm" class="btn btn-primary">Modern Confirm</button>
+          <button id="modernPrompt" class="btn btn-primary">Modern Prompt</button>
+        </div>
+
+        <div id="alertResult" class="kbd" style="margin-top:12px"></div>
+
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<!-- ================= FOOTER NAV ================= -->
+<div class="lab-nav-footer">
+  <a class="btn btn-secondary" href="../index.html">⬅ Back to Dashboard</a>
+  <a class="btn btn-primary" href="tables.html">Next ➡ Web Tables</a>
+</div>
+
+<footer class="site-footer">© VR QA Academy</footer>
+
+<!-- ================= TOAST CONTAINER ================= -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ================= MODAL ================= -->
+<div id="modalBackdrop" class="modal-backdrop" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+
+    <div class="modal-header">
+      <h3 id="modalTitle" style="margin:0">Modal</h3>
+      <span class="modal-close" id="modalClose">✖</span>
+    </div>
+
+    <div class="modal-body">
+      <div id="modalMessage" class="modal-text"></div>
+
+      <div id="modalInputWrapper" style="display:none; margin-top:12px;">
+        <label for="modalInput" class="modal-label">Enter your name:</label>
+        <input
+          id="modalInput"
+          type="text"
+          class="modal-input"
+          placeholder="Type your name..."
+          data-testid="modal-name-input"
+        />
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button id="modalCancel" class="btn">Cancel</button>
+      <button id="modalOk" class="btn btn-primary">OK</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ================= HEADER LOADER (SAME AS OTHER LABS) ================= -->
+<script>
+(function () {
+  const container = document.getElementById("headerContainer");
+  if (!container) return;
+
+  const path = window.location.pathname;
+  const inLabs = path.includes("/labs/");
+  const basePath = inLabs ? "../" : "";
+
+  fetch(basePath + "includes/header.html")
+    .then(r => {
+      if (!r.ok) throw new Error("Failed to load header");
+      return r.text();
+    })
+    .then(html => {
+      container.innerHTML = html;
+      const script = document.createElement("script");
+      script.src = basePath + "includes/header.js";
+      document.body.appendChild(script);
+    })
+    .catch(err => {
+      console.error("Header load failed:", err);
+      container.innerHTML = "<div style='padding:20px;color:red'>Header failed to load</div>";
+    });
+})();
+</script>
+
+<!-- ================= SCRIPTS ================= -->
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+  function showToast(message, type = "info", ms = 2500) {
+    const container = document.getElementById("toastContainer");
+    const toast = document.createElement("div");
+    toast.className = "toast " + type;
+    toast.textContent = message;
+    container.appendChild(toast);
+    requestAnimationFrame(() => toast.classList.add("show"));
+    setTimeout(() => {
+      toast.classList.remove("show");
+      setTimeout(() => toast.remove(), 300);
+    }, ms);
+  }
+
+  const result = document.getElementById("alertResult");
+
+  const nativeAlert   = document.getElementById("nativeAlert");
+  const nativeConfirm = document.getElementById("nativeConfirm");
+  const nativePrompt  = document.getElementById("nativePrompt");
+
+  const modernAlert   = document.getElementById("modernAlert");
+  const modernConfirm = document.getElementById("modernConfirm");
+  const modernPrompt  = document.getElementById("modernPrompt");
+
+  const backdrop    = document.getElementById("modalBackdrop");
+  const modalMsg    = document.getElementById("modalMessage");
+  const modalInput  = document.getElementById("modalInput");
+  const modalOk     = document.getElementById("modalOk");
+  const modalCancel = document.getElementById("modalCancel");
+  const modalClose  = document.getElementById("modalClose");
+  const modalInputWrapper = document.getElementById("modalInputWrapper");
+
+  let modalMode = "alert";
+
+  /* ================= NATIVE ================= */
+
+  nativeAlert.onclick = () => alert("This is a native alert!");
+
+  nativeConfirm.onclick = () => {
+    const r = confirm("Do you confirm this action?");
+    result.textContent = r ? "✅ You clicked OK" : "❌ You clicked Cancel";
+    showToast(result.textContent, r ? "success" : "error");
+  };
+
+  nativePrompt.onclick = () => {
+    const v = prompt("Enter your name:");
+    if (v === null) {
+      result.textContent = "⚠️ Prompt cancelled";
+      showToast("Prompt cancelled", "warning");
+    } else {
+      result.textContent = "✅ You entered: " + v;
+      showToast("You entered: " + v, "success");
+    }
+  };
+
+  /* ================= MODERN ================= */
+
+  function openModal(msg, mode="alert"){
+    modalMode = mode;
+    modalMsg.textContent = msg;
+    backdrop.classList.add("show");
+    modalCancel.style.display = (mode !== "alert") ? "inline-block" : "none";
+
+    if (mode === "prompt") {
+      modalInputWrapper.style.display = "block";
+      modalInput.value = "";
+      modalInput.focus();
+    } else {
+      modalInputWrapper.style.display = "none";
+    }
+  }
+
+  function closeModal(){
+    backdrop.classList.remove("show");
+  }
+
+  modernAlert.onclick   = () => openModal("This is a modern modal alert!", "alert");
+  modernConfirm.onclick = () => openModal("Do you want to proceed?", "confirm");
+  modernPrompt.onclick  = () => openModal("Enter your name:", "prompt");
+
+  modalOk.onclick = () => {
+    closeModal();
+
+    if (modalMode === "confirm") {
+      result.textContent = "✅ You clicked OK";
+      showToast("You clicked OK", "success");
+    }
+
+    if (modalMode === "prompt") {
+      const val = modalInput.value.trim();
+      if (!val) {
+        result.textContent = "⚠️ Empty value submitted";
+        showToast("Empty value", "warning");
+      } else {
+        result.textContent = "✅ You entered: " + val;
+        showToast("You entered: " + val, "success");
+      }
+    }
+
+    if (modalMode === "alert") {
+      result.textContent = "ℹ️ Alert closed";
+      showToast("Alert closed", "info");
+    }
+  };
+
+  modalCancel.onclick = () => {
+    closeModal();
+    result.textContent = "❌ You clicked Cancel";
+    showToast("You clicked Cancel", "error");
+  };
+
+  modalClose.onclick = closeModal;
+  backdrop.addEventListener("click", e => e.target === backdrop && closeModal());
+  document.addEventListener("keydown", e => e.key === "Escape" && closeModal());
+
+});
+</script>
+
+</body>
+</html>

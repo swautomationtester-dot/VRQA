@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VR QA Academy – Advanced File Upload Lab</title>
+
+<link rel="icon" href="../images/Header Icon.png">
+<link rel="stylesheet" href="../styles/base.css">
+<link rel="stylesheet" href="../styles/layout.css">
+<link rel="stylesheet" href="../styles/components.css">
+
+<style>
+/* ================= ADVANCED UPLOAD ================= */
+
+.drop-zone {
+  border:2px dashed var(--primary);
+  border-radius:14px;
+  padding:30px;
+  text-align:center;
+  color:var(--primary);
+  cursor:pointer;
+  transition:.2s;
+  font-weight:700;
+}
+
+.drop-zone.dragover {
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
+}
+
+input[type=file] { display:none; }
+
+.file-list {
+  margin-top:15px;
+  font-size:14px;
+}
+
+.file-item {
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:6px;
+  background: color-mix(in oklab, var(--surface) 40%, transparent);
+  padding:8px 12px;
+  border-radius:10px;
+}
+
+.progress-bar {
+  width:100%;
+  height:10px;
+  background: color-mix(in oklab, var(--surface) 60%, transparent);
+  border-radius:10px;
+  overflow:hidden;
+  margin-top:12px;
+}
+
+.progress {
+  height:100%;
+  width:0%;
+  background: var(--primary);
+  transition:.2s;
+}
+</style>
+</head>
+
+<body>
+
+<!-- ================= GLOBAL HEADER ================= -->
+<div id="headerContainer"></div>
+
+<!-- ================= CONTENT ================= -->
+<div class="container">
+<div class="grid">
+
+<section class="card" data-testid="card-advanced-upload">
+  <div class="card-header">
+    <h2 class="card-title">📁 Advanced File Upload</h2>
+    <span class="kbd">Any File • Max 50MB • Drag & Drop</span>
+  </div>
+
+  <div class="card-body">
+
+    <div class="drop-zone" id="dropZone" data-testid="drop-zone">
+      Drag & Drop files here<br>or click to browse<br>
+      <small>(ANY file format allowed • Max 50MB each)</small>
+    </div>
+
+    <!-- No accept restriction -->
+    <input type="file" id="fileInput" multiple>
+
+    <div class="file-list" id="fileList"></div>
+
+    <div class="progress-bar">
+      <div class="progress" id="progress"></div>
+    </div>
+
+    <div class="row-actions" style="margin-top:16px">
+      <button class="btn btn-primary" id="uploadBtn" data-testid="upload-btn">⬆ Upload Files</button>
+    </div>
+
+  </div>
+</section>
+
+</div>
+</div>
+
+<!-- ================= FOOTER NAV ================= -->
+<div class="lab-nav-footer">
+  <a class="btn btn-secondary" href="../index.html">⬅ Back to Dashboard</a>
+  <a class="btn btn-primary" href="enterprise-upload.html">Next ➡ Enterprise Upload</a>
+</div>
+
+<footer class="site-footer">© VR QA Academy</footer>
+
+<!-- ================= TOAST CONTAINER ================= -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ================= HEADER LOADER ================= -->
+<script>
+(function () {
+  const container = document.getElementById("headerContainer");
+  if (!container) return;
+
+  const path = window.location.pathname;
+  const inLabs = path.includes("/labs/");
+  const basePath = inLabs ? "../" : "";
+
+  fetch(basePath + "includes/header.html")
+    .then(r => {
+      if (!r.ok) throw new Error("Failed to load header");
+      return r.text();
+    })
+    .then(html => {
+      container.innerHTML = html;
+
+      const script = document.createElement("script");
+      script.src = basePath + "includes/header.js";
+      document.body.appendChild(script);
+    })
+    .catch(err => {
+      console.error("Header load failed:", err);
+      container.innerHTML = "<div style='padding:20px;color:red'>Header failed to load</div>";
+    });
+})();
+</script>
+
+<!-- ================= PAGE SCRIPT ================= -->
+<script>
+const dropZone = document.getElementById("dropZone");
+const fileInput = document.getElementById("fileInput");
+const fileListDiv = document.getElementById("fileList");
+const uploadBtn = document.getElementById("uploadBtn");
+const progressBar = document.getElementById("progress");
+
+let selectedFiles = [];
+
+/* Toast */
+function showToast(msg, type="info", ms=2500){
+  const container = document.getElementById("toastContainer");
+
+  const toast = document.createElement("div");
+  toast.className = "toast " + type;
+  toast.textContent = msg;
+
+  container.appendChild(toast);
+  requestAnimationFrame(() => toast.classList.add("show"));
+
+  setTimeout(() => {
+    toast.classList.remove("show");
+    setTimeout(() => toast.remove(), 300);
+  }, ms);
+}
+
+/* Validation (ONLY SIZE CHECK) */
+function validateFiles(files) {
+  const MAX_SIZE = 50 * 1024 * 1024; // 50 MB per file
+
+  for (let f of files) {
+    if (f.size > MAX_SIZE) {
+      showToast("❌ File too large (>50MB): " + f.name, "error");
+      return false;
+    }
+  }
+  return true;
+}
+
+/* Render files */
+function renderFiles() {
+  fileListDiv.innerHTML = "";
+  selectedFiles.forEach(f => {
+    const div = document.createElement("div");
+    div.className = "file-item";
+    div.innerHTML = `<span>🕓 ${f.name}</span><span>${Math.round(f.size/1024)} KB</span>`;
+    fileListDiv.appendChild(div);
+  });
+}
+
+/* Click opens chooser */
+dropZone.onclick = () => fileInput.click();
+
+/* Drag & Drop */
+dropZone.ondragover = e => {
+  e.preventDefault();
+  dropZone.classList.add("dragover");
+};
+dropZone.ondragleave = () => dropZone.classList.remove("dragover");
+
+dropZone.ondrop = e => {
+  e.preventDefault();
+  dropZone.classList.remove("dragover");
+  const files = Array.from(e.dataTransfer.files);
+  if (!validateFiles(files)) return;
+  selectedFiles = files;
+  renderFiles();
+  showToast("📂 Files selected: " + files.length, "success");
+};
+
+/* File chooser */
+fileInput.onchange = () => {
+  const files = Array.from(fileInput.files);
+  if (!validateFiles(files)) return;
+  selectedFiles = files;
+  renderFiles();
+  showToast("📂 Files selected: " + files.length, "success");
+};
+
+/* Fake server upload simulation */
+uploadBtn.onclick = () => {
+  if (selectedFiles.length === 0) {
+    showToast("⚠️ Please select files first", "error");
+    return;
+  }
+
+  progressBar.style.width = "0%";
+  let progress = 0;
+
+  showToast("⬆️ Upload started...", "info");
+
+  const interval = setInterval(() => {
+    progress += Math.random() * 15;
+    if (progress >= 100) {
+      progress = 100;
+      clearInterval(interval);
+      showToast("✅ Files uploaded successfully!", "success");
+    }
+    progressBar.style.width = progress + "%";
+  }, 300);
+};
+</script>
+
+</body>
+</html>
